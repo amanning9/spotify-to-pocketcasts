@@ -10,6 +10,7 @@ class Episode:
     name: str
     fully_played: bool
     resume_pos_ms: int
+    duration_ms: int
 
 
 @dataclass
@@ -70,6 +71,7 @@ def get_listened_episodes_for_show(sp, show) -> List[Episode]:
                     episode["name"],
                     episode["resume_point"].get("fully_played", False),
                     episode["resume_point"].get("resume_position_ms", 0),
+                    episode["duration_ms"],
                 )
                 # Ignore episodes that haven't been fully listened to and haven't been started
                 if not listened_episode.fully_played and listened_episode.resume_pos_ms == 0:

@@ -53,18 +53,21 @@ def check_spotify_secrets_info(client_id, secret, redirect_uri):
 
 def create_body_from_spotify_episode(spotify_episode, uuid, episode_uuid):
     MS_TO_S_FACTOR = 1000
+    FIVE_MINUTES_MS = 5 * 60 * 1000
     body = {
         "uuid": episode_uuid,
         "podcast": uuid,
     }
-    if not spotify_episode.fully_played:
-        if spotify_episode.resume_pos_ms > 0:
-            body["status"] = 2
-            body["position"] = int(spotify_episode.resume_pos_ms / MS_TO_S_FACTOR)
-        else:
-            body["status"] = 1
-    else:
+    nearly_finished = spotify_episode.resume_pos_ms > 0 and (
+        spotify_episode.duration_ms - spotify_episode.resume_pos_ms <= FIVE_MINUTES_MS
+    )
+    if spotify_episode.fully_played or nearly_finished:
         body["status"] = 3
+    elif spotify_episode.resume_pos_ms > 0:
+        body["status"] = 2
+        body["position"] = int(spotify_episode.resume_pos_ms / MS_TO_S_FACTOR)
+    else:
+        body["status"] = 1
     return json.dumps(body).encode("utf-8")
 
 
@@ -105,8 +108,8 @@ def main():
         pocketcasts.add_subscription(http, token, uuid)
         episodes = pocketcasts.get_episodes(http, token, uuid)
         for episode in podcast.episodes:
-            pocketcasts_episode_uuid = episodes.get(episode.name, None)
-            if pocketcasts_episode_uuid == None:
+            pocketcasts_episode_uuid = pocketcasts.find_episode_uuid(episodes, episode.name)
+            if pocketcasts_episode_uuid is None:
                 print(f"Failed to sync: {podcast.title}, {episode.name}")
                 continue
             body = create_body_from_spotify_episode(

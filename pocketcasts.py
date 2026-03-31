@@ -1,3 +1,4 @@
+import difflib
 import os
 
 import json
@@ -17,6 +18,7 @@ def do_login(http, user, pw):
         headers={"Content-Type": "application/json"},
         body=encoded_data,
     )
+    print(json.loads(response.data))
     token = json.loads(response.data)["token"]
     print(token)
     return token
@@ -103,6 +105,17 @@ def get_episodes(http, token, podcast_uuid):
     for episode in data["podcast"]["episodes"]:
         episodes[episode["title"]] = episode["uuid"]
     return episodes
+
+def find_episode_uuid(episodes, title):
+    """Look up an episode UUID by title, falling back to fuzzy matching."""
+    exact = episodes.get(title)
+    if exact is not None:
+        return exact
+    matches = difflib.get_close_matches(title, episodes.keys(), n=1, cutoff=0.6)
+    if matches:
+        return episodes[matches[0]]
+    return None
+
 
 def update_podcast_episode(http, token, body):
     print("Updating episode:")
