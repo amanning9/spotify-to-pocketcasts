@@ -102,11 +102,19 @@ def main():
             f"{podcast.title}: Syncing {len(podcast.episodes)} episodes from Spotify to Pocketcasts"
         )
         uuid = pocketcasts.search_podcasts_and_get_first_uuid(http, token, podcast.title)
-        print(uuid)
+        if uuid is None:
+            print(f"Could not find {podcast.title} on Pocketcasts, skipping.")
+            continue
+        episodes = pocketcasts.get_episodes(http, token, uuid)
+        if podcast.episodes and not any(
+            pocketcasts.find_episode_uuid(episodes, episode.name)
+            for episode in podcast.episodes
+        ):
+            print(f"No episodes matched for {podcast.title}, podcast match is likely wrong, skipping.")
+            continue
         # Subscribe to the podcast not caring if it's already subscribed
         # The request will return a non-200 code but we don't care.
         pocketcasts.add_subscription(http, token, uuid)
-        episodes = pocketcasts.get_episodes(http, token, uuid)
         for episode in podcast.episodes:
             pocketcasts_episode_uuid = pocketcasts.find_episode_uuid(episodes, episode.name)
             if pocketcasts_episode_uuid is None:
